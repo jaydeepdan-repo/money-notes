@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Money Notes</title>
+<meta name="claude:search" content="A personal finance tracker for phones. Paste a bank SMS, the app reads the amount, merchant, date and debit or credit, and you confirm and save it. Shows a monthly summary with category totals, search, edit, delete and CSV backup. Data stays on the device. Similar to an expense manager or spending diary.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Money Notes">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#eef1ee;--surface:#fbfcfb;--ink:#18231d;--mute:#5d6b63;--line:#d3dad5;--out:#a6382a;--in:#1d7552;--acc:#1d4f6e;--accfg:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#121a16;--surface:#1a2420;--ink:#e6ece8;--mute:#93a39a;--line:#2d3a34;--out:#ee8a7b;--in:#6fcf9f;--acc:#7fb8da;--accfg:#0d1a22}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#121a16;--surface:#1a2420;--ink:#e6ece8;--mute:#93a39a;--line:#2d3a34;--out:#ee8a7b;--in:#6fcf9f;--acc:#7fb8da;--accfg:#0d1a22}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:560px;margin:0 auto;padding:16px 16px 96px}
+h1{font:600 22px/1.2 Georgia,"Times New Roman",serif;margin:4px 0 14px}
+h2{font:600 15px/1.3 Georgia,serif;margin:20px 0 8px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+nav button{flex:1;padding:14px 0;border:0;background:none;color:var(--mute);font:500 15px inherit;font-family:inherit;border-top:3px solid transparent}
+nav button[aria-selected="true"]{color:var(--ink);border-top-color:var(--acc);font-weight:600}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px}
+label{display:block;font-size:13px;color:var(--mute);margin:12px 0 4px}
+textarea,input,select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px}
+textarea{min-height:96px;resize:vertical}
+.row{display:flex;gap:10px}.row>*{flex:1}
+button.p,button.s{font:inherit;font-weight:600;border-radius:8px;padding:12px 14px;border:1px solid var(--acc);cursor:pointer}
+button.p{background:var(--acc);color:var(--accfg)}button.s{background:none;color:var(--acc)}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{flex:1;border:0;background:var(--bg);color:var(--mute);padding:10px;font:inherit}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg);font-weight:600}
+.msg{font-size:14px;color:var(--mute);margin:8px 0 0;min-height:20px}
+.tx{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.tx b{font-weight:600}.tx small{display:block;color:var(--mute)}
+.amt{font:600 17px Georgia,serif;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.amt.d{color:var(--out)}.amt.c{color:var(--in)}
+.acts{margin-top:4px}.acts button{background:none;border:0;color:var(--acc);font:inherit;font-size:13px;padding:2px 10px 2px 0}
+.big{font:600 34px/1.1 Georgia,serif;font-variant-numeric:tabular-nums}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--out)}
+.cat{margin:12px 0}.cat div:first-child{display:flex;justify-content:space-between}
+.empty{color:var(--mute);padding:20px 0}
+.wide{overflow-x:auto}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<section id="v-add">
+<h1 id="addTitle">Add a transaction</h1>
+<div class="card">
+<label for="sms" style="margin-top:0">Paste the bank SMS</label>
+<textarea id="sms" placeholder="Rs 450.00 debited from A/c XX1234 on 12-12-26 to VPA swiggy@icici"></textarea>
+<div class="row" style="margin-top:10px"><button class="s" id="read">Read SMS</button><button class="s" id="clr">Clear</button></div>
+<div class="msg" id="parseMsg"></div>
+</div>
+<div class="card" style="margin-top:12px">
+<div class="seg" role="group" aria-label="Type"><button id="tD" aria-pressed="true">Spent</button><button id="tC" aria-pressed="false">Received</button></div>
+<div class="row"><div><label for="amt">Amount (₹)</label><input id="amt" inputmode="decimal" placeholder="0.00"></div><div><label for="date">Date</label><input id="date" type="date"></div></div>
+<label for="mer">Merchant or person</label><input id="mer" autocomplete="off">
+<label for="cat">Category</label><select id="cat"></select>
+<label for="note">Note (optional)</label><input id="note">
+<div class="row" style="margin-top:16px"><button class="p" id="save">Save</button><button class="s" id="cancel" hidden>Cancel edit</button></div>
+<div class="msg" id="saveMsg"></div>
+</div>
+</section>
+
+<section id="v-list" hidden>
+<h1>Transactions</h1>
+<input id="q" type="search" placeholder="Search merchant, category or note">
+<div id="list"></div>
+</section>
+
+<section id="v-sum" hidden>
+<h1>Summary</h1>
+<select id="mon" aria-label="Month"></select>
+<div class="card" style="margin-top:12px">
+<div class="msg" style="margin:0">Spent</div><div class="big" id="sOut">₹0</div>
+<div class="row" style="margin-top:10px"><div><div class="msg" style="margin:0">Received</div><b id="sIn">₹0</b></div><div><div class="msg" style="margin:0">Net</div><b id="sNet">₹0</b></div></div>
+</div>
+<h2>Spending by category</h2>
+<div id="cats"></div>
+<h2>Backup</h2>
+<div class="card">
+<p class="msg" style="margin-top:0">Your data lives only in this browser. Copy a backup now and then, and paste it below to restore.</p>
+<div class="row"><button class="s" id="bCsv">Show CSV</button><button class="s" id="bJson">Show backup</button></div>
+<textarea id="box" style="margin-top:10px" placeholder="Backup text appears here. To restore, paste a backup and tap Restore."></textarea>
+<div class="row" style="margin-top:10px"><button class="s" id="bCopy">Copy</button><button class="s" id="bRest">Restore</button></div>
+<div class="msg" id="bMsg"></div>
+</div>
+</section>
+</main>
+<nav role="tablist"><button role="tab" data-v="add" aria-selected="true">Add</button><button role="tab" data-v="list" aria-selected="false">History</button><button role="tab" data-v="sum" aria-selected="false">Summary</button></nav>
+
+<script>
+(function(){
+var CATS=["Food","Groceries","Transport","Bills","Shopping","Health","Entertainment","Rent","Salary","Other"];
+var RULES=[[/swiggy|zomato|restaurant|cafe|dominos|kfc|mcdonald|food|bakery|hotel/i,"Food"],[/bigbasket|blinkit|zepto|dmart|grocer|mart|supermarket|vegetable/i,"Groceries"],[/uber|ola|rapido|metro|irctc|redbus|petrol|fuel|bpcl|hpcl|indianoil|fastag|auto/i,"Transport"],[/airtel|jio|vodafone|vi |bsnl|electric|tneb|tangedco|water|gas|broadband|recharge|insurance|lic|bill/i,"Bills"],[/amazon|flipkart|myntra|ajio|meesho|nykaa|store|retail/i,"Shopping"],[/pharma|apollo|medplus|hospital|clinic|lab|medical/i,"Health"],[/netflix|hotstar|spotify|prime|bookmyshow|pvr|inox|youtube/i,"Entertainment"],[/rent/i,"Rent"],[/salary|payroll/i,"Salary"]];
+var KEY="mn_txns_v1",txns=[],editing=null,type="debit",pending=null;
+try{txns=JSON.parse(localStorage.getItem(KEY)||"[]")}catch(e){txns=[]}
+var $=function(i){return document.getElementById(i)};
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(txns))}catch(e){$("saveMsg").textContent="Could not save on this browser. Copy a backup from Summary."}}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function inr(n){return "₹"+Number(n).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})}
+function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function guess(m){for(var i=0;i<RULES.length;i++)if(RULES[i][0].test(m))return RULES[i][1];return "Other"}
+var MO=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
+function iso(y,m,d){y=+y;if(y<100)y+=2000;if(m<1||m>12||d<1||d>31)return null;return y+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0")}
+function parse(t){
+ var s=t.replace(/\s+/g," ").trim(),r={amount:"",type:"debit",merchant:"",date:""},m;
+ m=s.match(/(?:rs\.?|inr|₹)\s*([\d,]+(?:\.\d{1,2})?)/i);if(m)r.amount=m[1].replace(/,/g,"");
+ if(/credited|received|deposited|refund|cashback/i.test(s)&&!/debited|spent|paid|sent|withdrawn/i.test(s))r.type="credit";
+ m=s.match(/(\d{1,2})[-\/ ]?(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[-\/ ,]*(\d{2,4})/i);
+ if(m)r.date=iso(m[3],MO.indexOf(m[2].toLowerCase())+1,+m[1]);
+ if(!r.date){m=s.match(/(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})/);if(m)r.date=iso(m[3],+m[2],+m[1])}
+ var end="(?=\\s+(?:on|using|via|ref|avl|available|upi|txn|if|call|not you)\\b|[.,;]|$)";
+ var pats=r.type==="credit"?[/(?:VPA|from VPA)\s+([\w.\-]+@[\w]+)/i,/\bfrom\s+([A-Za-z0-9 &.'\-*]{2,30}?)/i,/Info[:\-]\s*([^.,]{2,30})/i]
+ :[/VPA\s+([\w.\-]+@[\w]+)/i,/\bat\s+([A-Za-z0-9 &'\-*]{2,30}?)/i,/\bto\s+(?!A\/c)([A-Za-z0-9 &'\-*]{2,30}?)/i,/towards\s+([A-Za-z0-9 &'\-*]{2,30}?)/i,/Info[:\-]\s*([^.,]{2,30})/i];
+ for(var i=0;i<pats.length&&!r.merchant;i++){
+  var src=pats[i].source,rx=i===0||/Info/.test(src)?pats[i]:new RegExp(src+end,"i");
+  var mm=s.match(rx);if(mm)r.merchant=mm[1].trim()}
+ return r}
+function fill(r){
+ if(r.amount)$("amt").value=r.amount;
+ setType(r.type);
+ if(r.date)$("date").value=r.date;
+ if(r.merchant){$("mer").value=r.merchant;$("cat").value=r.type==="credit"&&/salary/i.test(r.merchant)?"Salary":guess(r.merchant)}
+ var miss=[];if(!r.amount)miss.push("amount");if(!r.merchant)miss.push("merchant");
+ $("parseMsg").textContent=miss.length?"Could not find the "+miss.join(" and ")+". Please fill it in below.":"Check the details below, then save."}
+function setType(t){type=t;$("tD").setAttribute("aria-pressed",t==="debit");$("tC").setAttribute("aria-pressed",t==="credit")}
+function resetForm(){editing=null;$("sms").value="";$("amt").value="";$("mer").value="";$("note").value="";$("date").value=today();$("cat").value="Other";setType("debit");$("parseMsg").textContent="";$("addTitle").textContent="Add a transaction";$("cancel").hidden=true}
+function save(){
+ var a=parseFloat($("amt").value);
+ if(!(a>0)){$("saveMsg").textContent="Enter an amount greater than zero.";return}
+ var o={id:editing||String(Date.now()),date:$("date").value||today(),amount:a,type:type,merchant:$("mer").value.trim()||"Unknown",category:$("cat").value,note:$("note").value.trim()};
+ if(editing){txns=txns.map(function(t){return t.id===editing?o:t})}else txns.push(o);
+ persist();var was=!!editing;resetForm();$("saveMsg").textContent=was?"Changes saved.":"Saved. Paste the next SMS whenever you are ready."}
+function renderList(){
+ var q=$("q").value.toLowerCase(),L=txns.slice().sort(function(a,b){return b.date.localeCompare(a.date)||b.id.localeCompare(a.id)});
+ if(q)L=L.filter(function(t){return(t.merchant+" "+t.category+" "+t.note).toLowerCase().indexOf(q)>-1});
+ if(!L.length){$("list").innerHTML='<div class="empty">'+(txns.length?"Nothing matches your search.":"No transactions yet. Paste an SMS on the Add tab to start.")+"</div>";return}
+ $("list").innerHTML=L.map(function(t){return '<div class="tx"><div><b>'+esc(t.merchant)+'</b><small>'+esc(t.date)+" &middot; "+esc(t.category)+(t.note?" &middot; "+esc(t.note):"")+'</small><div class="acts"><button data-e="'+t.id+'">Edit</button><button data-d="'+t.id+'">Delete</button></div></div><div class="amt '+(t.type==="debit"?"d":"c")+'">'+(t.type==="debit"?"−":"+")+inr(t.amount)+"</div></div>"}).join("")}
+function renderSum(){
+ var ms={};txns.forEach(function(t){ms[t.date.slice(0,7)]=1});ms[today().slice(0,7)]=1;
+ var keys=Object.keys(ms).sort().reverse(),cur=$("mon").value||keys[0];
+ $("mon").innerHTML=keys.map(function(k){var d=new Date(k+"-01T00:00:00");return '<option value="'+k+'"'+(k===cur?" selected":"")+">"+d.toLocaleString("en-IN",{month:"long",year:"numeric"})+"</option>"}).join("");
+ var T=txns.filter(function(t){return t.date.slice(0,7)===cur}),o=0,i=0,c={};
+ T.forEach(function(t){if(t.type==="debit"){o+=t.amount;c[t.category]=(c[t.category]||0)+t.amount}else i+=t.amount});
+ $("sOut").textContent=inr(o);$("sIn").textContent=inr(i);$("sNet").textContent=(i-o<0?"−":"")+inr(Math.abs(i-o));
+ var ks=Object.keys(c).sort(function(a,b){return c[b]-c[a]});
+ $("cats").innerHTML=ks.length?ks.map(function(k){var p=o?c[k]/o*100:0;return '<div class="cat"><div><span>'+esc(k)+"</span><b>"+inr(c[k])+'</b></div><div class="bar"><i style="width:'+p.toFixed(1)+'%"></i></div></div>'}).join(""):'<div class="empty">No spending in this month.</div>'}
+function csv(){var rows=[["Date","Type","Amount","Merchant","Category","Note"]].concat(txns.slice().sort(function(a,b){return a.date.localeCompare(b.date)}).map(function(t){return[t.date,t.type,t.amount,t.merchant,t.category,t.note]}));
+ return rows.map(function(r){return r.map(function(v){v=String(v==null?"":v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(",")}).join("\n")}
+function show(v){["add","list","sum"].forEach(function(x){$("v-"+x).hidden=x!==v});document.querySelectorAll("nav button").forEach(function(b){b.setAttribute("aria-selected",b.dataset.v===v)});if(v==="list")renderList();if(v==="sum")renderSum();window.scrollTo(0,0);try{history.replaceState(null,"","#"+v)}catch(e){}}
+$("cat").innerHTML=CATS.map(function(c){return "<option>"+c+"</option>"}).join("");
+$("read").onclick=function(){var t=$("sms").value;if(!t.trim()){$("parseMsg").textContent="Paste an SMS first.";return}fill(parse(t))};
+$("clr").onclick=resetForm;$("cancel").onclick=function(){resetForm();$("saveMsg").textContent=""};
+$("tD").onclick=function(){setType("debit")};$("tC").onclick=function(){setType("credit")};
+$("save").onclick=save;$("q").oninput=renderList;$("mon").onchange=renderSum;
+document.querySelectorAll("nav button").forEach(function(b){b.onclick=function(){show(b.dataset.v)}});
+$("list").onclick=function(e){var b=e.target.closest("button");if(!b)return;
+ if(b.dataset.d){if(b.dataset.armed){txns=txns.filter(function(t){return t.id!==b.dataset.d});persist();renderList()}else{b.dataset.armed=1;b.textContent="Tap again to delete"}}
+ if(b.dataset.e){var t=txns.filter(function(x){return x.id===b.dataset.e})[0];if(!t)return;editing=t.id;$("amt").value=t.amount;$("date").value=t.date;$("mer").value=t.merchant;$("cat").value=t.category;$("note").value=t.note||"";setType(t.type);$("addTitle").textContent="Edit transaction";$("cancel").hidden=false;$("saveMsg").textContent="";show("add")}};
+$("bCsv").onclick=function(){$("box").value=csv();$("bMsg").textContent="CSV ready. Tap Copy and paste it into Notes or a spreadsheet."};
+$("bJson").onclick=function(){$("box").value=JSON.stringify(txns);$("bMsg").textContent="Backup ready. Tap Copy and keep it somewhere safe."};
+$("bCopy").onclick=function(){var b=$("box");b.focus();b.select();var ok=false;try{ok=document.execCommand("copy")}catch(e){}$("bMsg").textContent=ok?"Copied.":"Select the text and copy it manually."};
+$("bRest").onclick=function(){try{var d=JSON.parse($("box").value);if(!Array.isArray(d))throw 0;
+ var have={};txns.forEach(function(t){have[t.id]=1});var n=0;d.forEach(function(t){if(t&&t.id&&t.amount>0&&t.date&&!have[t.id]){txns.push(t);n++}});persist();$("bMsg").textContent="Restored "+n+" new transactions.";renderSum()}catch(e){$("bMsg").textContent="That is not a valid backup. Paste the backup text, not the CSV."}};
+resetForm();
+var h=(location.hash||"").slice(1);if(h==="list"||h==="sum")show(h);
+})();
+</script>
+</body>
+</html>
