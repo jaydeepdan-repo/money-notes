@@ -49,7 +49,7 @@ button.p{background:var(--acc);color:var(--accfg)}button.s{background:none;color
 <body>
 <main><div id="err" role="alert" hidden style="background:#a6382a;color:#fff;padding:10px 12px;border-radius:8px;margin-bottom:10px;font-size:14px"></div>
 <section id="v-add">
-<h1 id="addTitle">Add a transaction</h1>
+<h1 id="addTitle">JD’s Personal Finance Tracker</h1>
 <div class="card">
 <label for="sms" style="margin-top:0">Paste the bank SMS</label>
 <textarea id="sms" placeholder="Rs 450.00 debited from A/c XX1234 on 12-12-26 to VPA swiggy@icici"></textarea>
@@ -92,7 +92,7 @@ button.p{background:var(--acc);color:var(--accfg)}button.s{background:none;color
 <div class="msg" id="bMsg"></div>
 </div>
 </section>
-<p class="msg" style="text-align:center;margin-top:24px">Version 4</p></main>
+<p class="msg" style="text-align:center;margin-top:24px">Version 6</p></main>
 <nav role="tablist"><button role="tab" data-v="add" aria-selected="true">Add</button><button role="tab" data-v="list" aria-selected="false">History</button><button role="tab" data-v="sum" aria-selected="false">Summary</button></nav>
 
 <script>
@@ -132,7 +132,7 @@ function fill(r){
  var miss=[];if(!r.amount)miss.push("amount");if(!r.merchant)miss.push("merchant");
  $("parseMsg").textContent=miss.length?"Could not find the "+miss.join(" and ")+". Please fill it in below.":"Found "+(r.type==="credit"?"+":"−")+"₹"+r.amount+(r.type==="credit"?" from ":" at ")+r.merchant+" ("+$("cat").value+"). Check the details below, then tap Save."}
 function setType(t){type=t;$("tD").setAttribute("aria-pressed",t==="debit");$("tC").setAttribute("aria-pressed",t==="credit")}
-function resetForm(){editing=null;$("sms").value="";$("amt").value="";$("mer").value="";$("note").value="";$("date").value=today();$("cat").value="Other";setType("debit");$("parseMsg").textContent="";$("addTitle").textContent="Add a transaction";$("cancel").hidden=true}
+function resetForm(){editing=null;$("sms").value="";$("amt").value="";$("mer").value="";$("note").value="";$("date").value=today();$("cat").value="Other";setType("debit");$("parseMsg").textContent="";$("addTitle").textContent="JD’s Personal Finance Tracker";$("cancel").hidden=true}
 function save(){
  var a=parseFloat($("amt").value);
  if(!(a>0)){$("saveMsg").textContent="Enter an amount greater than zero.";return}
